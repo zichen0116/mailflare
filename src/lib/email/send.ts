@@ -1,5 +1,5 @@
 import { isNodeRuntime } from "@/lib/runtime";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { conversationNotes, mailboxes, messages, outboundJobs } from "@/db/schema";
 import { newId } from "@/lib/ids";
@@ -335,6 +335,7 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 			.update(outboundJobs)
 			.set({ status: "failed", error, updatedAt: new Date() })
 			.where(eq(outboundJobs.id, jobId));
+		console.error("Outbound send failed", { messageId, error });
 		await dispatchWebhooks(env, input.userId, "message.failed", { messageId, error });
 		throw err;
 	}
@@ -453,6 +454,28 @@ export async function sendScheduledMessageNow(env: CloudflareEnv, messageId: str
 	// Load first: a failure here must leave the job queued so the scheduled send can retry.
 	delivery.attachments = await loadMessageAttachmentContents(env, messageId);
 	const claimed = await claimJob(db, job.id);
+	if (!claimed.length) return false;
+	await deliverEmail(env, delivery);
+	return true;
+}
+
+/** Manual retry only: attachments load before the atomic claim, as for queued sends. */
+export async function resendFailedMessage(env: CloudflareEnv, messageId: string): Promise<boolean> {
+	const db = getDb(env);
+	const [message] = await db.select({ status: messages.status, direction: messages.direction })
+		.from(messages).where(eq(messages.id, messageId)).limit(1);
+	if (message?.direction !== "outbound" || message.status !== "failed") return false;
+	// Read the latest job regardless of status: an older failure must never bypass a current claim.
+	const [job] = await db.select().from(outboundJobs)
+		.where(eq(outboundJobs.messageId, messageId))
+		.orderBy(desc(outboundJobs.updatedAt), desc(outboundJobs.createdAt), desc(outboundJobs.id)).limit(1);
+	if (!job || job.status !== "failed") return false;
+	const delivery = deliveryFromJob(job.id, messageId, job.payload);
+	delivery.attachments = await loadMessageAttachmentContents(env, messageId);
+	const claimed = await db.update(outboundJobs)
+		.set({ status: "sending", error: null, updatedAt: new Date() })
+		.where(and(eq(outboundJobs.id, job.id), eq(outboundJobs.status, "failed")))
+		.returning({ id: outboundJobs.id });
 	if (!claimed.length) return false;
 	await deliverEmail(env, delivery);
 	return true;

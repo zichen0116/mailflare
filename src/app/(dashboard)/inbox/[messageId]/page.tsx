@@ -1,4 +1,6 @@
 "use client";
+
+import { MessageSendFailure } from "@/components/messages/message-send-failure";
 import { confirmDestructive } from "@/components/ui/confirm-dialog";
 
 import { authFetch } from "@/lib/auth/client";
@@ -17,7 +19,7 @@ import { MessageAttachmentCard } from "@/components/message-attachment-card";
 import { MessageInviteCard } from "@/components/message-invite-card";
 import { MessageDetailSkeleton } from "@/components/page-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system";
 import { usePageLoading } from "@/components/page-loading";
 import { PreviousMessage } from "@/components/previous-message";
 import { ConversationThread } from "@/components/messages/conversation-thread";
@@ -463,6 +465,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
             </div>
           </div>
 
+          <MessageSendFailure message={message} />
           <SenderCheckNotice
             message={message}
             detailsOpen={detailsOpen}

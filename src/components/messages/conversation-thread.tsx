@@ -25,7 +25,8 @@ import {
 	partitionThread,
 } from "./conversation-thread-utils";
 import clsx from "clsx";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system";
+import { MessageSendFailure } from "./message-send-failure";
 import { useMessageListVisibility } from "./message-list-visibility";
 import { useAssistantOpen } from "../agent/assistant-open-state";
 
@@ -259,6 +260,7 @@ export function ConversationMessageCard({
 						starOnly={!expanded}
 					/>
 				</div>
+				<MessageSendFailure message={message} />
 				{expanded && (
 					<SenderCheckNotice
 						message={message}
@@ -269,8 +271,8 @@ export function ConversationMessageCard({
 				)}
 				{expanded && body && (
 					<div className="pb-4 pt-2 sm:pl-[var(--reader-indent,30px)]">
-						{outbound && <MessageOpenStatus messageId={message.id} />}
-						{outbound && message.status !== "draft" && <MessageFollowUpStatus messageId={message.id} />}
+						{outbound && message.status !== "failed" && <MessageOpenStatus messageId={message.id} />}
+						{outbound && message.status !== "failed" && message.status !== "draft" && <MessageFollowUpStatus messageId={message.id} />}
 						{body.html ? (
 							<EmailHtmlRenderer html={body.html} autoAllowRemote={remote.autoAllow} onAllowRemote={remote.allowSender} />
 						) : (

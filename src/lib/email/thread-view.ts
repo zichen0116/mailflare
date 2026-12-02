@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, isNull, ne, notInArray, or } from "drizzle-orm";
+import { and, asc, getTableColumns, eq, inArray, isNull, ne, notInArray, or } from "drizzle-orm";
+import { sendErrorSelection } from "./send-failure-utils";
 import { getDb } from "@/db";
 import { messageAttachments, messages } from "@/db/schema";
 import { getContactCardMap } from "@/lib/contacts/service";
@@ -34,7 +35,7 @@ export async function getMessageThreadForUser(env: CloudflareEnv, user: SessionU
 
 	const rows = message.threadId
 		? await db
-				.select()
+				.select({ ...getTableColumns(messages), sendError: sendErrorSelection })
 				.from(messages)
 				.where(
 					and(
@@ -49,7 +50,7 @@ export async function getMessageThreadForUser(env: CloudflareEnv, user: SessionU
 				)
 				.orderBy(asc(messages.createdAt))
 				.limit(200)
-		: await db.select().from(messages).where(eq(messages.id, messageId)).limit(1);
+		: await db.select({ ...getTableColumns(messages), sendError: sendErrorSelection }).from(messages).where(eq(messages.id, messageId)).limit(1);
 
 	const ids = rows.map((row) => row.id);
 	const attachmentQuery = ids.length ? listThreadAttachments(db, ids) : null;

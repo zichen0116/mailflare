@@ -1,4 +1,9 @@
 {
+	"message.notSent": "Not sent",
+	"message.resend": "Resend",
+	"message.resending": "Resending…",
+	"message.resendUnavailable": "This message is no longer available to resend",
+	"message.resendFailed": "Unable to resend this message",
 	"navigation.compose": "Compose",
 	"navigation.inbox": "Inbox",
 	"navigation.starred": "Starred",

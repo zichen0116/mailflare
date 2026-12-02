@@ -28,6 +28,8 @@ export type Message = {
 	textBody?: string | null;
 	htmlBody?: string | null;
 	status: MessageStatus | string;
+	/** Provider error from the latest failed outbound job; absent on other messages. */
+	sendError?: string | null;
 	read: boolean;
 	starred: boolean;
 	snoozedUntil?: string | null;
